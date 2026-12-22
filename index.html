@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JKT48 1v1 Spin Draft — Battle Kategori Idol</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="stage-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <button type="button" class="brand" id="brandHomeBtn" title="Kembali ke beranda">
+      <span class="brand-badge">48</span>
+      <span class="brand-text">
+        <strong>SPIN DRAFT</strong>
+        <small>1v1 Category Battle</small>
+      </span>
+    </button>
+
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="openMembersBtn" title="Kelola daftar member">
+        <span>👥</span>
+        <span class="btn-label">Member (<span id="topMemberCount">0</span>)</span>
+      </button>
+      <button type="button" class="icon-btn" id="muteBtn" title="Matikan/nyalakan suara">
+        <span id="muteIcon">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- ==================== SCREEN 1: SETUP ==================== -->
+    <section id="setupScreen" class="screen active">
+      <div class="hero">
+        <div class="hero-pill">✨ Fan-Made Interactive Game</div>
+        <h1>
+          Spin Member Acak.<br />
+          <span class="gradient-text">Susun &amp; Adu 1 vs 1!</span>
+        </h1>
+        <p class="hero-sub">
+          Putar roulette untuk mendapatkan member JKT48 secara acak, lalu kunci di kategori terbaik
+          seperti <strong>Cute</strong>, <strong>Beauty</strong>, <strong>Funny</strong>, hingga <strong>Voice</strong>.
+          Setelah penuh, adu pilihanmu satu per satu!
+        </p>
+      </div>
+
+      <div class="setup-grid">
+        <!-- Mode & Players -->
+        <div class="glass-card setup-card">
+          <div class="card-head">
+            <h2><span class="step-dot">1</span> Mode &amp; Pemain</h2>
+          </div>
+
+          <div class="mode-tabs" role="tablist" aria-label="Pilih mode permainan">
+            <button type="button" class="mode-tab active" data-mode="pvp">
+              <span class="mode-emoji">⚔️</span>
+              <strong>1 vs 1 Duel</strong>
+              <small>Main berdua</small>
+            </button>
+            <button type="button" class="mode-tab" data-mode="cpu">
+              <span class="mode-emoji">🤖</span>
+              <strong>1 vs CPU</strong>
+              <small>Lawan bot</small>
+            </button>
+            <button type="button" class="mode-tab" data-mode="solo">
+              <span class="mode-emoji">🌟</span>
+              <strong>Solo Draft</strong>
+              <small>Lineup sendiri</small>
+            </button>
+          </div>
+
+          <div class="players-inputs">
+            <label class="field">
+              <span>Nama Pemain 1 <em class="p1-tag">P1</em></span>
+              <input type="text" id="p1NameInput" maxlength="18" value="Player 1" placeholder="Nama Player 1" />
+            </label>
+            <label class="field" id="p2Field">
+              <span>Nama Pemain 2 <em class="p2-tag">P2</em></span>
+              <input type="text" id="p2NameInput" maxlength="18" value="Player 2" placeholder="Nama Player 2" />
+            </label>
+          </div>
+
+          <div class="options-row">
+            <label class="toggle-item">
+              <input type="checkbox" id="noDuplicateToggle" checked />
+              <span class="toggle-track"></span>
+              <span class="toggle-text">Tanpa member dobel antar pemain</span>
+            </label>
+
+            <div class="skip-rule-pill" title="Setiap pemain hanya boleh menggunakan Skip satu kali selama permainan">
+              ⏭ Skip: <strong>1x / pemain</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Categories Editor -->
+        <div class="glass-card setup-card">
+          <div class="card-head">
+            <h2><span class="step-dot">2</span> Kategori Battle</h2>
+            <div class="preset-btns">
+              <button type="button" class="chip-btn" data-preset="quick4">4 Slot</button>
+              <button type="button" class="chip-btn" data-preset="classic6">6 Slot</button>
+              <button type="button" class="chip-btn active" data-preset="full8">8 Slot</button>
+            </div>
+          </div>
+
+          <div id="categoryChips" class="category-chips"></div>
+
+          <form id="addCategoryForm" class="inline-form">
+            <input type="text" id="newCatEmoji" maxlength="2" value="💎" class="emoji-input" aria-label="Emoji kategori" />
+            <input type="text" id="newCatName" maxlength="18" placeholder="Tambah kategori (mis. Visual, Energy...)" />
+            <button type="submit" class="btn-secondary">+ Tambah</button>
+          </form>
+        </div>
+
+        <!-- Member Pool Filter -->
+        <div class="glass-card setup-card full-span">
+          <div class="card-head">
+            <h2><span class="step-dot">3</span> Pool Member Spin</h2>
+            <div class="pool-summary">
+              <strong id="activePoolCount">0</strong> member siap di-spin
+            </div>
+          </div>
+
+          <div id="teamFilters" class="team-filters"></div>
+
+          <div class="start-bar">
+            <div class="start-hint" id="setupValidationMsg"></div>
+            <button type="button" id="startGameBtn" class="btn-primary btn-lg">
+              <span>🎲 Mulai Spin Draft</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: DRAFT ARENA ==================== -->
+    <section id="draftScreen" class="screen">
+      <div class="draft-header glass-card">
+        <div class="turn-indicator" id="turnBanner">
+          <span class="turn-pulse"></span>
+          <div>
+            <small id="turnRoundText">Ronde 1 dari 12</small>
+            <strong id="turnPlayerText">Giliran Player 1</strong>
+          </div>
+        </div>
+
+        <div class="draft-meta-actions">
+          <span class="pool-left-pill">Sisa Pool: <strong id="draftPoolLeft">0</strong></span>
+          <button type="button" class="btn-ghost" id="undoDraftBtn" disabled title="Batalkan penempatan terakhir">
+            ↩ Undo
+          </button>
+          <button type="button" class="btn-ghost" id="abortToSetupBtn">
+            ⚙ Menu
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Tab Switcher (only visible on small screens) -->
+      <div class="mobile-board-tabs" id="mobileBoardTabs">
+        <button type="button" class="m-tab active" data-board="p1" id="mTabP1">Player 1</button>
+        <button type="button" class="m-tab" data-board="p2" id="mTabP2">Player 2</button>
+      </div>
+
+      <div class="arena-layout" id="arenaLayout">
+        <!-- Player 1 Board -->
+        <aside class="board-col glass-card" id="boardColP1" data-owner="p1">
+          <div class="board-head p1">
+            <div>
+              <span class="player-badge p1">P1</span>
+              <h3 id="boardP1Name">Player 1</h3>
+            </div>
+            <div class="board-stats">
+              <span id="p1FilledCount">0/8</span>
+              <small id="p1SkipBadge" class="skip-badge">⏭ Skip 1/1</small>
+            </div>
+          </div>
+          <div class="slots-list" id="p1Slots"></div>
+        </aside>
+
+        <!-- Center Spin Stage -->
+        <div class="spin-stage glass-card">
+          <div class="stage-status" id="stageStatusText">
+            Tekan <strong>SPIN</strong> untuk mengacak member!
+          </div>
+
+          <div class="roulette-frame" id="rouletteFrame">
+            <div class="roulette-pointer top">▼</div>
+            <div class="roulette-viewport">
+              <div class="roulette-track" id="rouletteTrack">
+                <!-- Populated dynamically during spin -->
+              </div>
+              <div class="roulette-idle" id="rouletteIdle">
+                <div class="idle-emblem">48</div>
+                <p>Siap diputar!</p>
+              </div>
+            </div>
+            <div class="roulette-pointer bottom">▲</div>
+          </div>
+
+          <!-- Revealed Member Spotlight -->
+          <div class="spotlight-card" id="spotlightCard" hidden draggable="true">
+            <div class="spotlight-avatar" id="spotlightAvatar"></div>
+            <div class="spotlight-info">
+              <span class="spotlight-team-pill" id="spotlightTeam"></span>
+              <h2 id="spotlightName">Nama Member</h2>
+              <p id="spotlightFullName">Nama Lengkap</p>
+            </div>
+            <div class="spotlight-tip">
+              Pilih slot kategori yang menyala (atau seret kartu ini)
+            </div>
+          </div>
+
+          <div class="spin-controls">
+            <button type="button" id="spinBtn" class="btn-primary btn-spin">
+              <span class="spin-icon">🎰</span>
+              <span id="spinBtnLabel">SPIN MEMBER</span>
+            </button>
+            <button type="button" id="skipBtn" class="btn-skip" hidden title="Lewati member ini dan spin ulang (hanya 1x per pemain)">
+              ⏭ <span id="skipBtnLabel">SKIP (1/1)</span>
+            </button>
+          </div>
+
+          <p class="kbd-hint">Shortcut: tekan <kbd>Spasi</kbd> untuk Spin</p>
+        </div>
+
+        <!-- Player 2 Board -->
+        <aside class="board-col glass-card" id="boardColP2" data-owner="p2">
+          <div class="board-head p2">
+            <div>
+              <span class="player-badge p2" id="boardP2Badge">P2</span>
+              <h3 id="boardP2Name">Player 2</h3>
+            </div>
+            <div class="board-stats">
+              <span id="p2FilledCount">0/8</span>
+              <small id="p2SkipBadge" class="skip-badge">⏭ Skip 1/1</small>
+            </div>
+          </div>
+          <div class="slots-list" id="p2Slots"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: BATTLE SHOWDOWN ==================== -->
+    <section id="battleScreen" class="screen">
+      <div class="scoreboard glass-card">
+        <div class="score-side p1">
+          <span class="player-badge p1">P1</span>
+          <strong id="battleP1Name">Player 1</strong>
+          <span class="score-num" id="battleP1Score">0</span>
+        </div>
+
+        <div class="score-center">
+          <small id="battleProgressText">Match 1 / 6</small>
+          <span class="vs-pill">SHOWDOWN</span>
+        </div>
+
+        <div class="score-side p2">
+          <span class="score-num" id="battleP2Score">0</span>
+          <strong id="battleP2Name">Player 2</strong>
+          <span class="player-badge p2" id="battleP2Badge">P2</span>
+        </div>
+      </div>
+
+      <div class="battle-category-banner">
+        <span class="battle-emoji" id="battleCatEmoji">🎀</span>
+        <h2 id="battleCatName">Cute</h2>
+        <p id="battleCatHint">Pilih siapa yang lebih unggul di kategori ini!</p>
+      </div>
+
+      <div class="battle-arena">
+        <button type="button" class="contender-card p1" id="contenderP1">
+          <span class="contender-owner" id="contenderP1Owner">Player 1</span>
+          <div class="contender-avatar" id="contenderP1Avatar"></div>
+          <h3 id="contenderP1Name">Member A</h3>
+          <p id="contenderP1Full">Nama Lengkap</p>
+          <span class="contender-team" id="contenderP1Team"></span>
+          <span class="pick-cta">Pilih Pemenang (←)</span>
+        </button>
+
+        <div class="battle-vs-col">
+          <div class="battle-vs-circle">VS</div>
+          <button type="button" class="btn-ghost btn-tie" id="battleTieBtn" title="Beri nilai seri">
+            🤝 Seri
+          </button>
+        </div>
+
+        <button type="button" class="contender-card p2" id="contenderP2">
+          <span class="contender-owner" id="contenderP2Owner">Player 2</span>
+          <div class="contender-avatar" id="contenderP2Avatar"></div>
+          <h3 id="contenderP2Name">Member B</h3>
+          <p id="contenderP2Full">Nama Lengkap</p>
+          <span class="contender-team" id="contenderP2Team"></span>
+          <span class="pick-cta">Pilih Pemenang (→)</span>
+        </button>
+      </div>
+
+      <div class="round-dots" id="battleRoundDots"></div>
+
+      <div class="battle-footer-actions">
+        <button type="button" class="btn-ghost" id="battlePrevBtn">← Sebelumnya</button>
+        <button type="button" class="btn-ghost" id="battleAutoBtn">⚡ Auto Acak Sisa</button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 4: RESULT / SHARE ==================== -->
+    <section id="resultScreen" class="screen">
+      <div class="winner-hero glass-card">
+        <div class="crown-icon" id="resultCrown">👑</div>
+        <small class="result-subtitle" id="resultSubtitle">PEMENANG DUEL 1 VS 1</small>
+        <h1 id="resultWinnerName" class="gradient-text">Player 1 Menang!</h1>
+        <div class="final-score-pill" id="finalScorePill">4 — 2</div>
+
+        <div class="result-actions">
+          <button type="button" class="btn-primary" id="downloadCardBtn">
+            📸 Download Kartu Hasil (PNG)
+          </button>
+          <button type="button" class="btn-secondary" id="playAgainBtn">
+            🎲 Main Lagi
+          </button>
+          <button type="button" class="btn-ghost" id="rematchSwapBtn">
+            ⇄ Ganti Urutan &amp; Rematch
+          </button>
+          <button type="button" class="btn-ghost" id="backHomeBtn">
+            ⚙ Atur Ulang
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card summary-card">
+        <h3 id="summaryHeading">Rekap Setiap Kategori</h3>
+        <div id="resultSummaryList" class="summary-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Proyek <strong>fan-made</strong> tidak resmi • Tidak berafiliasi dengan JKT48 Operation Team •
+    Data member tersimpan lokal di browser kamu dan dapat diubah bebas.
+  </footer>
+
+  <!-- ==================== MODAL: MANAGE MEMBERS ==================== -->
+  <div class="modal-backdrop" id="membersModal" hidden>
+    <div class="modal-panel glass-card" role="dialog" aria-modal="true" aria-labelledby="membersModalTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="membersModalTitle">Kelola Daftar Member</h2>
+          <small>Tambah member baru, upload foto lokal, atau hapus/reset daftar.</small>
+        </div>
+        <button type="button" class="icon-btn" id="closeMembersModal" aria-label="Tutup">✕</button>
+      </div>
+
+      <form id="addMemberForm" class="add-member-form">
+        <input type="text" id="newMemNick" maxlength="16" placeholder="Panggilan (mis. Freya)" required />
+        <input type="text" id="newMemFull" maxlength="36" placeholder="Nama lengkap (opsional)" />
+        <select id="newMemTeam" aria-label="Pilih tim">
+          <option value="love">Team Love</option>
+          <option value="dream">Team Dream</option>
+          <option value="passion">Team Passion</option>
+          <option value="gen13">Trainee Gen 13</option>
+          <option value="gen14">Trainee Gen 14</option>
+        </select>
+        <label class="file-upload-btn" title="Upload foto opsional (tersimpan di browser)">
+          📷 <span id="newMemPhotoLabel">Foto</span>
+          <input type="file" id="newMemPhoto" accept="image/*" hidden />
+        </label>
+        <button type="submit" class="btn-primary">+ Tambah</button>
+      </form>
+
+      <div class="modal-toolbar">
+        <input type="search" id="memberSearchInput" placeholder="Cari member..." />
+        <select id="memberFilterTeam">
+          <option value="all">Semua Tim</option>
+          <option value="love">Team Love</option>
+          <option value="dream">Team Dream</option>
+          <option value="passion">Team Passion</option>
+          <option value="gen13">Trainee Gen 13</option>
+          <option value="gen14">Trainee Gen 14</option>
+        </select>
+        <button type="button" class="btn-ghost" id="resetMembersBtn">↺ Reset Default</button>
+      </div>
+
+      <div class="members-grid-list" id="membersModalList"></div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for updating an existing member's photo -->
+  <input type="file" id="replacePhotoInput" accept="image/*" hidden />
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <audio id="bgmAudio" src="JKT48 - Ayo Senyumlah (Extended Version) - Bikai.mp3" loop preload="auto"></audio>
+  <script src="members.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
